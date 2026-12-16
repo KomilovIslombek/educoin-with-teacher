@@ -6,3 +6,87 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum Roles {
+  superadmin
+  admin
+  teacher
+  student
+  creator
+}
+
+enum Status {
+  active
+  inactive
+  freeze
+}
+
+enum Gender {
+  male
+  female
+}
+
+model Center {
+  id         Int       @id @default(autoincrement())
+  name       String    @unique
+  status     Status    @default(active)
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  creators   Creator[]
+  branches   Branch[]
+
+  @@map("centers")
+}
+
+model Creator {
+  id         Int      @id @default(autoincrement())
+  fullname   String
+  email      String   @unique
+  phone      String   @unique
+  password   String
+  center_id  Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  center Center @relation(fields: [center_id], references: [id])
+
+  @@map("creators")
+}
+
+model Branch {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  phone      String   @unique
+  address    String
+  center_id  Int
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  center Center @relation(fields: [center_id], references: [id])
+  users  User[]
+
+  @@map("branches")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  fullname   String
+  email      String   @unique
+  phone      String   @unique
+  branch_id  Int
+  role       Roles
+  birth_date DateTime
+  gender     Gender
+  photo      String?
+  password   String
+
+  status     Status   @default(active)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  branch Branch @relation(fields: [branch_id], references: [id])
+
+  @@map("users")
+}
