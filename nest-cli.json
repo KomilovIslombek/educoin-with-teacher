@@ -3,9 +3,7 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "compilerOptions": {
-    "deleteOutDir": true,
-
-    // Swagger auto take dto to show fields in the try out step
+    "deleteOutDir": true,    
     "plugins": [
       {
         "name": "@nestjs/swagger",
@@ -15,5 +13,8 @@
         }
       }
     ]
+  },
+  "generateOptions": {
+    "spec": false
   }
 }
