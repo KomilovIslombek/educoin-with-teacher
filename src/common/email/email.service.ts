@@ -5,8 +5,8 @@ import { Injectable } from '@nestjs/common';
 export class EmailService {
   constructor(private mailerService: MailerService) {}
 
-  sendEmail(email: string, code: number) {
-    this.mailerService.sendMail({
+  async sendEmail(email: string, code: number) {
+    await this.mailerService.sendMail({
       to: email,
       subject: 'Confirmation code',
       template: 'index',

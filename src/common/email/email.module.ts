@@ -28,5 +28,6 @@ import { join } from 'node:path';
     }),
   ],
   providers: [EmailService],
+  exports: [EmailService],
 })
 export class EmailModule {}
