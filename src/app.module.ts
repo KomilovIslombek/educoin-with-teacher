@@ -6,16 +6,20 @@ import { CentersModule } from './modules/centers/centers.module.js';
 import { CreatorsModule } from './modules/creators/creators.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { RedisModule } from './common/redis/redis.module.js';
+import { SeederModule } from './core/seed/seeder.module.js';
+import { BranchesModule } from './modules/branches/branches.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    AuthModule,
     PrismaModule,
     EmailModule,
     CentersModule,
     CreatorsModule,
-    AuthModule,
     RedisModule,
+    SeederModule,
+    BranchesModule,
   ],
 })
 export class AppModule {}
