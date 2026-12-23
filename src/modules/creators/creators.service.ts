@@ -15,6 +15,26 @@ export class CreatorsService {
     private redisService: RedisService,
   ) {}
 
+  async getAllCreators() {
+    let creators = await this.prisma.creator.findMany({
+      select: {
+        id: true,
+        fullname: true,
+        phone: true,
+        email: true,
+        status: true,
+        center_id: true,
+        created_at: true,
+      },
+      orderBy: { created_at: 'desc' },
+    });
+
+    return {
+      success: true,
+      data: creators,
+    };
+  }
+
   async createCreator(payload: CreateCreatorDto) {
     const existOtp = await this.redisService.get(`otp:${payload.email}`);
 
@@ -22,7 +42,7 @@ export class CreatorsService {
       throw new BadRequestException('Otp code is wrong or expired');
     }
 
-    const existCreator = await this.prisma.creator.findFirst({
+    let existCreator = await this.prisma.creator.findFirst({
       where: {
         OR: [{ email: payload.email }, { phone: payload.phone }],
       },
@@ -30,6 +50,20 @@ export class CreatorsService {
 
     if (existCreator) {
       throw new ConflictException('Creator already exists');
+    }
+
+    // Users and creators log in through the same /auth/login by phone, and
+    // @unique only holds inside one table: a phone already used by a user
+    // would make this creator impossible to log in as.
+    const existUser = await this.prisma.user.findFirst({
+      where: {
+        OR: [{ email: payload.email }, { phone: payload.phone }],
+      },
+      select: { id: true },
+    });
+
+    if (existUser) {
+      throw new ConflictException('Phone or email is already used by a user');
     }
 
     const hashedPass = await argon.hash(payload.password);
