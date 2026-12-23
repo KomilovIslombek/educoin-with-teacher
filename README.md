@@ -61,7 +61,8 @@ Then open http://localhost:3000/swagger.
 - `MAIL_USER`, `MAIL_PASS`: a Gmail address and a Google
   [App Password](https://support.google.com/accounts/answer/185833) for it,
   which is not your normal account password
-- `SUPERADMIN_PHONE`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`: the
+- `SUPERADMIN_PHONE`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`,
+  `SUPERADMIN_FULLNAME`, `SUPERADMIN_BIRTH_DATE`: the
   superadmin account the seeder creates on first start (together with a
   "Demo" center and branch). Kept in `.env` so real credentials never land
   in the repo.
@@ -79,16 +80,30 @@ server logs one `Cannot reach Redis` line and reconnects by itself.
 
 ## API
 
+Every module has the same five routes: list, get one, create, update
+(`PATCH`, send only the fields that change) and delete. **Own center** means
+the `center_id` in the caller's token: a record of another center answers
+404, as if it did not exist.
+
 | Method | Path | Access | Body | What it does |
 |---|---|---|---|---|
 | POST | `/auth/send-otp` | public | `{ email }` | Creates a 6-digit code and stores it in Redis under `otp:<email>` for 2 minutes. Then it emails the code. |
 | POST | `/auth/login` | public | `{ phone, password }` | Looks the phone up in `users`, then in `creators`. Returns an access token (1h) and a refresh token (24h) with `{ id, role, center_id }`. Wrong phone or password: 401. |
-| GET | `/centers/all` | superadmin | | Lists all centers. |
-| POST | `/centers` | superadmin | `{ name }` | Creates a center (409 if the name is already taken). |
-| GET | `/creators/all` | superadmin | | Lists creators, without passwords. |
-| POST | `/creators` | superadmin | `{ fullname, phone, email, password, center_id, otp }` | Checks the OTP and rejects an email or phone already used by a creator or a user (409). It hashes the password with argon2, creates the creator and deletes the used code. |
-| GET | `/branches/my` | creator, admin | | Lists the branches of the caller's own center. |
+| GET | `/centers` | superadmin: all · creator, admin: own | | Lists centers. |
+| GET | `/centers/:id` | superadmin: any · creator, admin: own | | One center with its number of branches and creators. |
+| POST | `/centers` | superadmin | `{ name }` | Creates a center (409 if the name is taken). |
+| PATCH | `/centers/:id` | superadmin: any · creator: own | `{ name? }` | Renames a center. |
+| DELETE | `/centers/:id` | superadmin | | Deletes a center; 409 while it still has branches or creators. |
+| GET | `/branches` | superadmin: all · creator, admin: own center | | Lists branches. |
+| GET | `/branches/:id` | superadmin: any · creator, admin: own center | | One branch. |
 | POST | `/branches` | creator, admin | `{ name, phone, address }` | Creates a branch in the caller's center (409 if the name or phone is taken). |
+| PATCH | `/branches/:id` | creator, admin: own center | any of `name, phone, address` | Updates a branch. |
+| DELETE | `/branches/:id` | creator, admin: own center | | Deletes a branch; 409 while it still has users. |
+| GET | `/creators` | superadmin: all · creator: own center | | Lists creators, without passwords. |
+| GET | `/creators/:id` | superadmin: any · creator: own center | | One creator, without the password. |
+| POST | `/creators` | superadmin | `{ fullname, phone, email, password, center_id, otp }` | Checks the OTP and the center, and rejects an email or phone already used by a creator or a user (409). Hashes the password with argon2, creates the creator, deletes the used code. |
+| PATCH | `/creators/:id` | superadmin: any · creator: only themself | any of `fullname, phone, email, password, center_id` | Updates a creator; the same uniqueness checks; a new password is hashed. Only a superadmin can change `center_id`. |
+| DELETE | `/creators/:id` | superadmin | | Deletes a creator. |
 
 **Auth:** protected routes need `Authorization: Bearer <accessToken>` (the
 Authorize button in Swagger). No token, an expired one or an invalid one
@@ -110,7 +125,8 @@ code returns 400.
 - Creator sign-up that checks the OTP and hashes the password
 - Login for users and creators with JWT access and refresh tokens
 - `AuthGuard` (401 with the reason) and `RoleGuard` (403) on every protected route
-- Branches: list and create within the caller's center
+- Full CRUD (5 routes each) for centers, branches and creators, scoped by
+  role: superadmin sees everything, other roles only their own center
 
 **Planned**
 - Refreshing the access token with the refresh token
