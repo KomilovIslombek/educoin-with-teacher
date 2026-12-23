@@ -15,6 +15,8 @@ export class SeederService implements OnModuleInit {
     const phone = this.config.getOrThrow<string>('SUPERADMIN_PHONE');
     const email = this.config.getOrThrow<string>('SUPERADMIN_EMAIL');
     const password = this.config.getOrThrow<string>('SUPERADMIN_PASSWORD');
+    const fullname = this.config.getOrThrow<string>('SUPERADMIN_FULLNAME');
+    const birthDate = this.config.getOrThrow<string>('SUPERADMIN_BIRTH_DATE');
 
     let center = await this.prisma.center.findFirst({
       where: { name: 'Demo' },
@@ -53,11 +55,11 @@ export class SeederService implements OnModuleInit {
 
     await this.prisma.user.create({
       data: {
-        fullname: 'Islombek',
+        fullname,
         phone,
         email,
         branch_id: branch.id,
-        birth_date: new Date('2004-11-18'),
+        birth_date: new Date(birthDate),
         role: 'superadmin',
         gender: 'male',
         password: await argon.hash(password),
