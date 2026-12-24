@@ -6,15 +6,16 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../core/database/prisma.service.js';
 import { CreateCourseDto } from './dto/create.dto.js';
+import { UpdateCourseDto } from './dto/update.dto.js';
 import { Roles } from '../../generated/prisma/enums.js';
-import { JwtPayload } from '../../common/types/jwt-payload.js';
+import type { JwtPayload } from '../../common/types/jwt-payload.js';
 
 @Injectable()
 export class CoursesService {
   constructor(private prisma: PrismaService) {}
 
   private async checkBranch(
-    user: { branch_id: number; center_id: number; role: Roles },
+    user: Pick<JwtPayload, 'branch_id' | 'center_id' | 'role'>,
     branch_id: number,
   ) {
     const existBranch = await this.prisma.branch.findFirst({
@@ -49,7 +50,7 @@ export class CoursesService {
 
   async getCourses(
     branchId: number,
-    user: { branch_id: number; center_id: number; role: Roles },
+    user: JwtPayload,
   ) {
     await this.checkBranch(user, branchId);
 
@@ -67,9 +68,25 @@ export class CoursesService {
     };
   }
 
+  async getCourse(branchId: number, courseId: number, user: JwtPayload) {
+    await this.checkBranch(user, branchId);
+    const course = await this.prisma.course.findFirst({
+      where: { id: courseId, branch_id: branchId },
+    });
+
+    if (!course) {
+      throw new NotFoundException('Course not found');
+    }
+
+    return {
+      success: true,
+      data: course,
+    };
+  }
+
   async createCourse(
     payload: CreateCourseDto,
-    user: { branch_id: number; center_id: number; role: Roles },
+    user: JwtPayload,
   ) {
     await this.checkBranch(user, payload.branch_id);
 
@@ -92,5 +109,67 @@ export class CoursesService {
       success: true,
       message: 'Course created successfully',
     };
+  }
+
+  async updateCourse(
+    id: number,
+    payload: UpdateCourseDto,
+    user: JwtPayload,
+  ) {
+    const course = await this.findCourseOrThrow(id, user);
+    const branchId = payload.branch_id ?? course.branch_id;
+
+    await this.checkBranch(user, branchId);
+    if (payload.name !== undefined || payload.branch_id !== undefined) {
+      await this.ensureNameAvailable(payload.name ?? course.name, branchId, id);
+    }
+
+    await this.prisma.course.update({
+      where: { id },
+      data: payload,
+    });
+
+    return {
+      success: true,
+      message: 'Course updated successfully',
+    };
+  }
+
+  async deleteCourse(id: number, user: JwtPayload) {
+    await this.findCourseOrThrow(id, user);
+    await this.prisma.course.delete({ where: { id } });
+
+    return {
+      success: true,
+      message: 'Course deleted successfully',
+    };
+  }
+
+  private async findCourseOrThrow(id: number, user: JwtPayload) {
+    const course = await this.prisma.course.findUnique({ where: { id } });
+    if (!course) {
+      throw new NotFoundException('Course not found');
+    }
+
+    await this.checkBranch(user, course.branch_id);
+    return course;
+  }
+
+  private async ensureNameAvailable(
+    name: string,
+    branchId: number,
+    exceptId?: number,
+  ) {
+    const existingCourse = await this.prisma.course.findFirst({
+      where: {
+        name,
+        branch_id: branchId,
+        ...(exceptId ? { NOT: { id: exceptId } } : {}),
+      },
+    });
+
+    if (existingCourse) {
+      throw new ConflictException('Course already exists');
+    }
   }
 }

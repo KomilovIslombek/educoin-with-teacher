@@ -1,9 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Req,
   UseGuards,
@@ -17,6 +19,7 @@ import { RoleGuard } from '../../common/guards/role-guard.js';
 import { RolesGuard } from '../../common/decorators/roles.js';
 import type { JwtPayload } from '../../common/types/jwt-payload.js';
 import { CurrentUser } from '../../common/decorators/current-user.js';
+import { UpdateCourseDto } from './dto/update.dto.js';
 
 @ApiBearerAuth()
 @Controller('courses')
@@ -42,6 +45,18 @@ export class CoursesController {
   @ApiOperation({ summary: `${Roles.admin}, ${Roles.creator}` })
   @UseGuards(AuthGuard, RoleGuard)
   @RolesGuard(Roles.admin, Roles.creator)
+  @Get(':branchId/:courseId')
+  getCourse(
+    @Param('branchId', ParseIntPipe) branchId: number,
+    @Param('courseId', ParseIntPipe) courseId: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.courseService.getCourse(branchId, courseId, user);
+  }
+
+  @ApiOperation({ summary: `${Roles.admin}, ${Roles.creator}` })
+  @UseGuards(AuthGuard, RoleGuard)
+  @RolesGuard(Roles.admin, Roles.creator)
   @Post()
   createCourse(
     @Body() payload: CreateCourseDto,
@@ -51,5 +66,28 @@ export class CoursesController {
     },
   ) {
     return this.courseService.createCourse(payload, req.user);
+  }
+
+  @ApiOperation({ summary: `${Roles.admin}, ${Roles.creator}` })
+  @UseGuards(AuthGuard, RoleGuard)
+  @RolesGuard(Roles.admin, Roles.creator)
+  @Patch(':id')
+  updateCourse(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() payload: UpdateCourseDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.courseService.updateCourse(id, payload, user);
+  }
+
+  @ApiOperation({ summary: `${Roles.admin}, ${Roles.creator}` })
+  @UseGuards(AuthGuard, RoleGuard)
+  @RolesGuard(Roles.admin, Roles.creator)
+  @Delete(':id')
+  deleteCourse(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.courseService.deleteCourse(id, user);
   }
 }

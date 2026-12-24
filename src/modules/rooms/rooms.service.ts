@@ -6,14 +6,16 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../core/database/prisma.service.js';
 import { CreateRoomDto } from './dto/create.dto.js';
+import { UpdateRoomDto } from './dto/update.dto.js';
 import { Roles } from '../../generated/prisma/enums.js';
+import type { JwtPayload } from '../../common/types/jwt-payload.js';
 
 @Injectable()
 export class RoomsService {
   constructor(private prisma: PrismaService) {}
 
   private async checkBranch(
-    user: { branch_id: number; center_id: number; role: Roles },
+    user: Pick<JwtPayload, 'branch_id' | 'center_id' | 'role'>,
     branch_id: number,
   ) {
     const existBranch = await this.prisma.branch.findFirst({
@@ -43,7 +45,7 @@ export class RoomsService {
 
   async getRooms(
     branchId: number,
-    user: { branch_id: number; center_id: number; role: Roles },
+    user: JwtPayload,
   ) {
     await this.checkBranch(user, branchId);
 
@@ -66,9 +68,30 @@ export class RoomsService {
     };
   }
 
+  async getRoom(branchId: number, roomId: number, user: JwtPayload) {
+    await this.checkBranch(user, branchId);
+    const room = await this.prisma.room.findFirst({
+      where: { id: roomId, branch_id: branchId },
+      select: {
+        id: true,
+        name: true,
+        capacity: true,
+      },
+    });
+
+    if (!room) {
+      throw new NotFoundException('Room not found');
+    }
+
+    return {
+      success: true,
+      data: room,
+    };
+  }
+
   async createRoom(
     payload: CreateRoomDto,
-    user: { branch_id: number; center_id: number; role: Roles },
+    user: JwtPayload,
   ) {
     const existBranch = await this.prisma.branch.findFirst({
       where: {
@@ -103,5 +126,63 @@ export class RoomsService {
       success: true,
       message: 'Room created successfully',
     };
+  }
+
+  async updateRoom(id: number, payload: UpdateRoomDto, user: JwtPayload) {
+    const room = await this.findRoomOrThrow(id, user);
+    const branchId = payload.branch_id ?? room.branch_id;
+
+    await this.checkBranch(user, branchId);
+    if (payload.name !== undefined || payload.branch_id !== undefined) {
+      await this.ensureNameAvailable(payload.name ?? room.name, branchId, id);
+    }
+
+    await this.prisma.room.update({
+      where: { id },
+      data: payload,
+    });
+
+    return {
+      success: true,
+      message: 'Room updated successfully',
+    };
+  }
+
+  async deleteRoom(id: number, user: JwtPayload) {
+    await this.findRoomOrThrow(id, user);
+    await this.prisma.room.delete({ where: { id } });
+
+    return {
+      success: true,
+      message: 'Room deleted successfully',
+    };
+  }
+
+  private async findRoomOrThrow(id: number, user: JwtPayload) {
+    const room = await this.prisma.room.findUnique({ where: { id } });
+    if (!room) {
+      throw new NotFoundException('Room not found');
+    }
+
+    await this.checkBranch(user, room.branch_id);
+    return room;
+  }
+
+  private async ensureNameAvailable(
+    name: string,
+    branchId: number,
+    exceptId?: number,
+  ) {
+    const existingRoom = await this.prisma.room.findFirst({
+      where: {
+        name,
+        branch_id: branchId,
+        ...(exceptId ? { NOT: { id: exceptId } } : {}),
+      },
+    });
+
+    if (existingRoom) {
+      throw new ConflictException('Room already exists');
+    }
   }
 }
