@@ -5,4 +5,5 @@ export type JwtPayload = {
   id: number;
   role: Roles;
   center_id: number;
+  branch_id: number | null;
 };

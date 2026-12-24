@@ -34,6 +34,7 @@ export class AuthService {
       id: account.id,
       role: account.role,
       center_id: account.center_id,
+      branch_id: account.branch_id,
     };
 
     return {
@@ -75,6 +76,7 @@ export class AuthService {
         password: user.password,
         role: user.role,
         center_id: user.branch.center_id,
+        branch_id: user.branch_id,
       };
     }
 
@@ -85,6 +87,7 @@ export class AuthService {
         password: creator.password,
         role: Roles.creator,
         center_id: creator.center_id,
+        branch_id: null,
       };
     }
 
