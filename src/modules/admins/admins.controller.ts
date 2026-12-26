@@ -49,7 +49,7 @@ export class AdminsController {
         role: {
           type: 'string',
           enum: Object.values(Roles),
-          example: Roles.teacher,
+          example: Roles.admin,
         },
         birth_date: { type: 'string', example: '2004-11-18' },
         gender: {
@@ -78,7 +78,7 @@ export class AdminsController {
       }),
     }),
   )
-  createTeacher(
+  createAdmin(
     @Body() payload: CreateAdminDto,
     @Req() req: Request & { user: any },
     @UploadedFile() file?: Express.Multer.File,
