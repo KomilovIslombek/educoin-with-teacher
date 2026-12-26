@@ -81,8 +81,8 @@ export class AdminsController {
   createTeacher(
     @Body() payload: CreateAdminDto,
     @Req() req: Request & { user: any },
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.adminService.createAdmin(payload, req['user'], file.filename);
+    return this.adminService.createAdmin(payload, req['user'], file?.filename);
   }
 }
