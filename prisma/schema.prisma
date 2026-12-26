@@ -80,6 +80,7 @@ model Branch {
   rooms         Room[]
   groupTeachers GroupTeacher[]
   groupStudents GroupStudent[]
+  groups        Group[]
 
   @@map("branches")
 }
@@ -119,7 +120,8 @@ model Course {
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 
-  branch Branch @relation(fields: [branch_id], references: [id])
+  branch Branch  @relation(fields: [branch_id], references: [id])
+  groups Group[]
 
   @@unique([name, branch_id])
   @@map("courses")
@@ -134,7 +136,8 @@ model Room {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  branch Branch @relation(fields: [branch_id], references: [id])
+  branch Branch  @relation(fields: [branch_id], references: [id])
+  groups Group[]
 
   @@unique([name, branch_id])
   @@map("rooms")
@@ -142,8 +145,10 @@ model Room {
 
 model Group {
   id            Int            @id @default(autoincrement())
+  name          String
   course_id     Int
   room_id       Int
+  branch_id     Int
   week_days     WeekDays[]
   start_time    String
   start_date    DateTime
@@ -153,6 +158,11 @@ model Group {
   groupTeachers GroupTeacher[]
   groupStudents GroupStudent[]
 
+  branch Branch @relation(fields: [branch_id], references: [id])
+  course Course @relation(fields: [course_id], references: [id])
+  room   Room   @relation(fields: [room_id], references: [id])
+
+  @@unique([name, branch_id])
   @@map("groups")
 }
 
