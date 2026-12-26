@@ -61,16 +61,22 @@ export class TeachersService {
     user: { center_id: number; branch_id: number },
     filename?: string,
   ) {
-    const existTeacher = await this.prisma.user.findFirst({
-      where: {
-        phone: payload.phone,
-      },
-    });
+    // Users and creators log in through the same /auth/login by phone, and
+    // @unique only holds inside one table, so check both tables.
+    const conditions = [{ phone: payload.phone }, { email: payload.email }];
+    const [existUser, existCreator] = await Promise.all([
+      this.prisma.user.findFirst({
+        where: { OR: conditions },
+        select: { id: true },
+      }),
+      this.prisma.creator.findFirst({
+        where: { OR: conditions },
+        select: { id: true },
+      }),
+    ]);
 
-    if (existTeacher) {
-      throw new ConflictException(
-        'Teacher already exists with provided credentials',
-      );
+    if (existUser || existCreator) {
+      throw new ConflictException('Phone or email is already in use');
     }
 
     await this.prisma.user.create({

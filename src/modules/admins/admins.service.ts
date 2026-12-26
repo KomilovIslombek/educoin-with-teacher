@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -61,6 +62,24 @@ export class AdminsService {
     filename?: string,
   ) {
     await this.checkBranch(user, payload.branch_id);
+
+    // Users and creators log in through the same /auth/login by phone, and
+    // @unique only holds inside one table, so check both tables.
+    const conditions = [{ phone: payload.phone }, { email: payload.email }];
+    const [existUser, existCreator] = await Promise.all([
+      this.prisma.user.findFirst({
+        where: { OR: conditions },
+        select: { id: true },
+      }),
+      this.prisma.creator.findFirst({
+        where: { OR: conditions },
+        select: { id: true },
+      }),
+    ]);
+
+    if (existUser || existCreator) {
+      throw new ConflictException('Phone or email is already in use');
+    }
 
     await this.prisma.user.create({
       data: {
