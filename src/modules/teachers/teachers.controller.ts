@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Post,
   Req,
   UploadedFile,
@@ -30,6 +31,14 @@ export class TeachersController {
   constructor(private teacherService: TeachersService) {}
 
   @ApiOperation({ summary: `${Roles.admin}, ${Roles.creator}` })
+  @UseGuards(AuthGuard, RoleGuard)
+  @RolesGuard(Roles.admin, Roles.creator)
+  @Get()
+  getTeachers() {
+    return this.teacherService.getTeachers();
+  }
+
+  @ApiOperation({ summary: `${Roles.admin}` })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -55,10 +64,10 @@ export class TeachersController {
     },
   })
   @UseGuards(AuthGuard, RoleGuard)
-  @RolesGuard(Roles.admin, Roles.creator)
+  @RolesGuard(Roles.admin)
   @Post()
   @UseInterceptors(
-    FileInterceptor('file', {
+    FileInterceptor('photo', {
       storage: diskStorage({
         destination: join(process.cwd(), 'src', 'uploads'),
         filename: (req, file, cb) => {
@@ -72,13 +81,13 @@ export class TeachersController {
   createTeacher(
     @Body() payload: CreateTeacherDto,
     @Req() req: Request & { user: any },
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
-    console.log(file);
-    // return this.teacherService.createTeacher(
-    //   payload,
-    //   req['user'],
-    //   file.filename,
-    // );
+    // console.log(file);
+    return this.teacherService.createTeacher(
+      payload,
+      req['user'],
+      file?.filename,
+    );
   }
 }

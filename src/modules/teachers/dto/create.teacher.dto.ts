@@ -22,9 +22,9 @@ export class CreateTeacherDto {
   @IsEmail()
   email: string;
 
-  @ApiProperty({ example: 2 })
-  @IsNumber()
-  branch_id: number;
+  // @ApiProperty({ example: 2 })
+  // @IsNumber()
+  // branch_id: number;
 
   @ApiProperty({ example: Roles.teacher })
   @IsEnum(Roles)
